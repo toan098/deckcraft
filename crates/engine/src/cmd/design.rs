@@ -155,28 +155,11 @@ fn theme(s: &mut Session, p: &Value) -> Result<Value> {
     s.edit(|doc, sel| {
         let mi = master_index(doc, sel);
         // School themes bring their own background and decorative master shapes (ids of this deck).
-        let decor = match deckcraft_model::theme_decor::decor(&t.name, doc.slide_size) {
-            Some((bg, mut shapes)) => {
-                for sh in &mut shapes {
-                    sh.id = ShapeId(doc.alloc_id().ok_or_else(|| bad("design.theme", NO_ID_SPACE))?);
-                }
-                Some((bg, shapes))
-            }
-            None => None,
-        };
+        if !deckcraft_model::theme_decor::apply(doc, mi, &t.name) {
+            return Err(bad("design.theme", NO_ID_SPACE));
+        }
         let m = doc.masters.get_mut(mi).ok_or_else(|| bad("design.theme", "no master"))?;
         let m = Arc::make_mut(m);
-        let prefix = deckcraft_model::theme_decor::DECOR_PREFIX;
-        let had_decor = m.shapes.iter().any(|sh| sh.name.starts_with(prefix));
-        m.shapes.retain(|sh| !sh.name.starts_with(prefix));
-        match decor {
-            Some((bg, shapes)) => {
-                m.background = Some(bg);
-                m.shapes.splice(0..0, shapes);
-            }
-            None if had_decor => m.background = None,
-            None => {}
-        }
         m.theme = t.clone();
         m.name = t.name.clone();
         m.color_map = vec![];
