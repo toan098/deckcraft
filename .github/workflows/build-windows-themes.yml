@@ -1,0 +1,50 @@
+name: Build Windows installer (Office themes)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - crates/model/src/theme.rs
+      - .github/workflows/build-windows-themes.yml
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add x86_64-pc-windows-msvc
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install WiX 5
+        run: dotnet tool install --global wix --version 5.0.2
+
+      - name: Build MSI + portable zip
+        shell: pwsh
+        run: ./packaging/windows/package.ps1 -Arch x64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deckcraft-office-themes-windows-x64
+          path: dist/release/*
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "office-themes-$env:GITHUB_RUN_NUMBER"
+          $files = Get-ChildItem dist/release/* | ForEach-Object { $_.FullName }
+          gh release create $tag @files --repo $env:GITHUB_REPOSITORY --title "DeckCraft + Office themes (build $env:GITHUB_RUN_NUMBER)" --notes "DeckCraft built from the latest source with Office 2007/2010/2013/2016/2019/2023-style themes and colour palettes in Design > Themes."
