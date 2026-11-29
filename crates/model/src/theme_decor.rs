@@ -7,7 +7,7 @@ use deckcraft_geom::preset::FillMode;
 use deckcraft_geom::{Size, Xfrm};
 
 use crate::style::{ColorRef, Fill, Line};
-use crate::{Background, CustomPath, Geom, Shape, ShapeId};
+use crate::{Background, CustomPath, Geom, Presentation, Shape, ShapeId};
 
 /// Name prefix of the master shapes added by a theme, so the next theme can remove them.
 pub const DECOR_PREFIX: &str = "ThemeDecor";
@@ -149,4 +149,32 @@ pub fn decor(name: &str, size: Size) -> Option<(Background, Vec<Shape>)> {
         _ => return None,
     }
     Some((Background::Fill { fill: Fill::solid(ColorRef::scheme(bg)) }, d.out))
+}
+
+/// Put theme `name`'s decoration on master `mi` of `doc`, replacing any earlier theme decoration
+/// (a plain theme removes it and the background it brought). False when the deck has no free ids.
+pub fn apply(doc: &mut Presentation, mi: usize, name: &str) -> bool {
+    let decor = match decor(name, doc.slide_size) {
+        Some((bg, mut shapes)) => {
+            for sh in &mut shapes {
+                let Some(id) = doc.alloc_id() else { return false };
+                sh.id = ShapeId(id);
+            }
+            Some((bg, shapes))
+        }
+        None => None,
+    };
+    let Some(m) = doc.masters.get_mut(mi) else { return true };
+    let m = std::sync::Arc::make_mut(m);
+    let had_decor = m.shapes.iter().any(|sh| sh.name.starts_with(DECOR_PREFIX));
+    m.shapes.retain(|sh| !sh.name.starts_with(DECOR_PREFIX));
+    match decor {
+        Some((bg, shapes)) => {
+            m.background = Some(bg);
+            m.shapes.splice(0..0, shapes);
+        }
+        None if had_decor => m.background = None,
+        None => {}
+    }
+    true
 }
