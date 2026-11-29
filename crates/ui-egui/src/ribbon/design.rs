@@ -8,14 +8,17 @@ use super::{
 /// Render the Design tab's themes, variants, colours, fonts, effects, background, and slide
 /// size controls.
 pub(super) fn design(app: &mut SlideApp, ui: &mut Ui) {
-    let themes = deckcraft_model::theme::builtin_themes();
-    let cur = app.session.active().and_then(|d| d.doc.masters.first().map(|m| m.theme.name.clone())).unwrap_or_default();
+    let themes = deckcraft_model::theme::school_themes();
+    let current = app.session.active().and_then(|d| d.doc.masters.first().map(|m| m.theme.clone()));
+    let cur = current.as_ref().map(|t| t.name.clone()).unwrap_or_default();
     group(ui, |ui| {
-        let sel = themes.iter().position(|th| th.name == cur);
+        // A short row of themes, and a drop-down with all of them (as PowerPoint's gallery).
+        const SHOWN: usize = 6;
+        let sel = themes.iter().position(|th| th.name == cur).filter(|i| *i < SHOWN);
         let names: Vec<String> = themes.iter().map(|t| t.name.clone()).collect();
         if let Some(i) = widgets::gallery(
             ui,
-            themes.len(),
+            themes.len().min(SHOWN),
             vec2(84.0, 56.0),
             sel,
             |p, r, i| {
@@ -28,9 +31,46 @@ pub(super) fn design(app: &mut SlideApp, ui: &mut Ui) {
         {
             run(app, "design.theme", json!({"name": n}));
         }
-        if small_button(ui, Icon::Themes, "Browse for Themes…", enabled(app, "design.browseTheme"), false).clicked() {
-            run(app, "app.browseThemeDialog", json!({}));
-        }
+        let more = widgets::drop_button(ui, "", vec2(14.0, 52.0), true).on_hover_text("Tất cả theme");
+        egui::Popup::menu(&more).width(560.0).show(|ui| {
+            let mut chosen: Option<String> = None;
+            let mut tile = |ui: &mut Ui, th: &deckcraft_model::Theme, on: bool| {
+                let (r, resp) = ui.allocate_exact_size(vec2(100.0, 62.0), Sense::click());
+                let t = Tokens::get(ui.ctx());
+                if on || resp.hovered() {
+                    ui.painter().rect_filled(r, CornerRadius::same(4), if on { t.selected } else { t.hover });
+                }
+                paint_theme_tile(ui.painter(), r.shrink(4.0), th);
+                if resp.on_hover_text(&th.name).clicked() {
+                    chosen = Some(th.name.clone());
+                }
+            };
+            ui.label(egui::RichText::new("This Presentation").font(theme::bold(12.0)));
+            if let Some(th) = current.as_ref() {
+                ui.horizontal(|ui| tile(ui, th, true));
+            }
+            ui.separator();
+            ui.label(egui::RichText::new("Theme thi chứng chỉ").font(theme::bold(12.0)));
+            ui.horizontal_wrapped(|ui| {
+                ui.set_max_width(540.0);
+                for th in &themes {
+                    tile(ui, th, th.name == cur);
+                }
+            });
+            ui.separator();
+            if let Some(n) = chosen {
+                run(app, "design.theme", json!({"name": n}));
+                ui.close();
+            }
+            if ui.add_enabled(enabled(app, "design.browseTheme"), egui::Button::new("Browse for Themes…")).clicked() {
+                run(app, "app.browseThemeDialog", json!({}));
+                ui.close();
+            }
+            if ui.add_enabled(app.session.active().is_some(), egui::Button::new("Save Current Theme…")).clicked() {
+                run(app, "app.saveAsDialog", json!({}));
+                ui.close();
+            }
+        });
     });
     // Variants: the current theme in its four colour variations.
     if let Some(th) = app.session.active().and_then(|d| d.doc.masters.first().map(|m| m.theme.clone())) {
