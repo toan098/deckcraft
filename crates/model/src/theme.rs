@@ -374,6 +374,11 @@ pub fn builtin_themes() -> Vec<Theme> {
     ]
 }
 
+/// The themes shown in the theme galleries of this school build: Office 2016 and the exam styles.
+pub fn school_themes() -> Vec<Theme> {
+    builtin_themes().into_iter().filter(|t| t.name == "Office 2016" || t.name.starts_with("Kiểu ")).collect()
+}
+
 /// Named colour schemes for Design ▸ Variants ▸ Colors.
 pub fn builtin_color_schemes() -> Vec<ColorScheme> {
     let mut v: Vec<ColorScheme> = builtin_themes().into_iter().map(|t| t.colors).collect();
