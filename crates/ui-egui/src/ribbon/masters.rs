@@ -51,7 +51,7 @@ pub(super) fn slide_master(app: &mut SlideApp, ui: &mut Ui) {
     group(ui, |ui| {
         let r = big_button(ui, Icon::Themes, "Themes", true);
         egui::Popup::menu(&r).show(|ui| {
-            for th in deckcraft_model::theme::builtin_themes() {
+            for th in deckcraft_model::theme::school_themes() {
                 if ui.button(&th.name).clicked() {
                     run(app, "design.theme", json!({"name": th.name}));
                 }
