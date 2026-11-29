@@ -1,4 +1,5 @@
 #[cfg(not(target_arch = "wasm32"))]
+#[allow(unused_imports)]
 use super::updates_ui;
 use super::{SlideApp, UI_COMMANDS, Value, ViewMode, backstage, dialogs, doc_window, json, media, qat, theme};
 
@@ -227,11 +228,8 @@ impl SlideApp {
             }
             "app.about" => self.dialog = Some(dialogs::Dialog::new("about")),
             "app.checkUpdates" => {
-                // Nightly is updated by ArtCraft Launcher; its stable updater must stay idle.
-                #[cfg(not(target_arch = "wasm32"))]
-                updates_ui::request_check(self)?;
-                #[cfg(target_arch = "wasm32")]
-                return Err("updates are handled by the browser: reload the page".into());
+                // School build: updates are turned off.
+                return Err("Cập nhật phần mềm đã bị tắt trong bản này.".into());
             }
             "app.palette" => self.palette = Some((String::new(), 0)),
             "app.preferences" => self.dialog = Some(dialogs::Dialog::new("preferences")),
