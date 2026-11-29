@@ -114,8 +114,12 @@ fn new(s: &mut Session, p: &Value) -> Result<Value> {
         let chosen = crate::templates::find(name).map(|t| t.name);
         (doc, chosen)
     } else {
-        let theme = theme_name.and_then(theme_named).unwrap_or_default();
-        (defaults::blank_presentation(size, theme, !bool_or(p, "blank", false)), None)
+        // School build: new decks start on Office 2016, and a school theme brings its decoration.
+        let theme = theme_name.or(Some("Office 2016")).and_then(theme_named).unwrap_or_default();
+        let name = theme.name.clone();
+        let mut doc = defaults::blank_presentation(size, theme, !bool_or(p, "blank", false));
+        deckcraft_model::theme_decor::apply(&mut doc, 0, &name);
+        (doc, None)
     };
     let slides = doc.slides.len();
     let title = s.next_untitled();
