@@ -292,13 +292,33 @@ fn list(app: &mut SlideApp, ui: &mut Ui) {
             drop_slide_drag(app);
         }
     }
-    // Click on empty space below: new slide prompt.
-    let (r, resp) = ui.allocate_exact_size(vec2(width, 40.0), Sense::click());
+    // Click on empty space below: new slide prompt; right-click: Paste / New Slide / Add Section.
+    let (r, resp) = ui.allocate_exact_size(vec2(width, (ui.clip_rect().max.y - ui.cursor().min.y).clamp(40.0, 2000.0)), Sense::click());
+    resp.context_menu(|ui| empty_menu(app, ui));
     if resp.hovered() {
         ui.painter().text(r.center(), Align2::CENTER_CENTER, "+ New Slide", theme::font(12.0), t.text_faint);
     }
     if resp.clicked() {
         let _ = app.run("slide.new", json!({}));
+    }
+}
+
+/// Right-click on the empty part of the slide pane (as PowerPoint): paste, a new slide, a section.
+fn empty_menu(app: &mut SlideApp, ui: &mut Ui) {
+    ui.label(egui::RichText::new("Paste Options:").font(theme::bold(12.0)));
+    if ui.button("Paste").clicked() {
+        let _ = app.run("edit.paste", json!({"scope": "slides"}));
+        ui.close();
+    }
+    ui.separator();
+    if ui.button("New Slide").clicked() {
+        let _ = app.run("slide.new", json!({}));
+        ui.close();
+    }
+    if ui.button("Add Section").clicked() {
+        let at = app.session.active().map(|d| d.doc.slides.len()).unwrap_or(0);
+        let _ = app.run("section.add", json!({"at": at}));
+        ui.close();
     }
 }
 
