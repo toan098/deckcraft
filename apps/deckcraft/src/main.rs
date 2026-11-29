@@ -414,10 +414,9 @@ fn main() -> eframe::Result {
                 app.services.displays = Some(Box::new(move || display_count(&window)));
             }
             load_prefs(&mut app);
-            if !nightly {
-                // Nightly is managed by ArtCraft Launcher: no self-update prompt or stable feed.
-                app.enable_update_checks();
-            }
+            // School build: automatic update checks are turned off so the installed version
+            // stays fixed (the exam computers must not change version on their own).
+            let _ = nightly;
             // AutoRecover: reopen what a previous run left unsaved, then keep it current.
             if std::env::var_os("DECKCRAFT_NO_RECOVERY").is_none() {
                 app.session.recovery_dir = app_dirs::recovery_dir();
