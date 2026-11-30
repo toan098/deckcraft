@@ -72,65 +72,65 @@ pub fn decor(name: &str, size: Size) -> Option<(Background, Vec<Shape>)> {
     let mut bg = Bg1;
     match name {
         // Slanted, overlapping see-through bands down the right edge.
-        "Kiểu Parallax" => {
+        "Parallax" => {
             d.path([820.0, 0.0, 140.0, 540.0], "M 120 0 L 140 0 L 140 540 L 20 540 Z", col!(Accent1, 55_000));
             d.path([820.0, 0.0, 140.0, 540.0], "M 90 0 L 125 0 L 50 540 L 0 540 Z", col!(Accent2, 45_000));
             d.path([820.0, 0.0, 140.0, 540.0], "M 135 0 L 140 0 L 140 540 L 95 540 Z", col!(Accent3, 60_000));
         }
         // Soft curved ribbons along the left edge.
-        "Kiểu Wisp" => {
+        "Wisp" => {
             bg = Bg2;
             d.path([0.0, 0.0, 56.0, 540.0], "M 0 0 L 40 0 C 10 150 56 330 18 540 L 0 540 Z", col!(Accent1, 40_000));
             d.path([0.0, 0.0, 56.0, 540.0], "M 0 0 L 22 0 C 50 170 4 360 34 540 L 0 540 Z", col!(Accent2, 45_000));
             d.stroke([0.0, 0.0, 56.0, 540.0], "M 30 0 C 0 180 52 340 10 540", col!(Accent3, 70_000), 1.0);
         }
         // A double frame on warm paper.
-        "Kiểu Organic" => {
+        "Organic" => {
             bg = Bg2;
             d.frame([14.0, 12.0, 932.0, 516.0], col!(Dk2, 80_000), 1.5);
             d.frame([20.0, 18.0, 920.0, 504.0], col!(Accent1, 70_000), 0.75);
         }
         // Two triangles in the lower-right corner.
-        "Kiểu Angles" => {
+        "Angles" => {
             d.path([740.0, 400.0, 220.0, 140.0], "M 220 0 L 220 140 L 0 140 Z", col!(Accent1));
             d.path([840.0, 460.0, 120.0, 80.0], "M 120 0 L 120 80 L 0 80 Z", col!(Accent2));
         }
         // A thin top rule and a sweeping band at the foot.
-        "Kiểu Opulent" => {
+        "Opulent" => {
             d.rect([0.0, 0.0, 960.0, 10.0], col!(Accent1));
             d.path([0.0, 480.0, 960.0, 60.0], "M 0 60 L 0 42 C 320 10 640 70 960 24 L 960 60 Z", col!(Accent1, 80_000));
             d.path([0.0, 480.0, 960.0, 60.0], "M 0 60 L 0 52 C 300 30 660 74 960 44 L 960 60 Z", col!(Accent2, 70_000));
         }
         // Layered waves along the bottom.
-        "Kiểu Waveform" => {
+        "Waveform" => {
             d.path([0.0, 470.0, 960.0, 70.0], "M 0 70 L 0 36 C 240 0 480 70 720 34 C 820 20 900 24 960 30 L 960 70 Z", col!(Accent1, 55_000));
             d.path([0.0, 470.0, 960.0, 70.0], "M 0 70 L 0 54 C 260 26 520 76 760 46 C 860 34 920 40 960 44 L 960 70 Z", col!(Accent2, 60_000));
         }
         // A solid bar with a thin companion line on the left.
-        "Kiểu Adjacency" => {
+        "Adjacency" => {
             bg = Bg2;
             d.rect([0.0, 0.0, 34.0, 540.0], col!(Accent1));
             d.rect([40.0, 0.0, 4.0, 540.0], col!(Accent2));
         }
         // A heading band with a gently arched lower edge.
-        "Kiểu Oriel" => {
+        "Oriel" => {
             d.path([0.0, 0.0, 960.0, 26.0], "M 0 0 L 960 0 L 960 16 C 640 28 320 28 0 16 Z", col!(Dk2));
             d.rect([0.0, 528.0, 960.0, 12.0], col!(Accent1));
         }
         // A top band with a sun disc at its right end.
-        "Kiểu Solstice" => {
+        "Solstice" => {
             bg = Bg2;
             d.rect([0.0, 0.0, 960.0, 18.0], col!(Accent1));
             d.ellipse([872.0, -14.0, 44.0, 44.0], col!(Accent2));
         }
         // A white card pinned on a coloured board.
-        "Kiểu Pushpin" => {
+        "Pushpin" => {
             bg = Bg2;
             d.rect([26.0, 16.0, 908.0, 508.0], col!(SchemeSlot::Lt1));
             d.ellipse([472.0, 6.0, 16.0, 16.0], col!(Accent1));
         }
         // A strip of fine grid lines down the right edge.
-        "Kiểu Grid" => {
+        "Grid" => {
             let mut p = String::new();
             for i in 0..=5 {
                 p.push_str(&format!("M {} 0 L {} 540 ", i * 10, i * 10));
@@ -142,7 +142,7 @@ pub fn decor(name: &str, size: Size) -> Option<(Background, Vec<Shape>)> {
             d.rect([904.0, 0.0, 3.0, 540.0], col!(Accent2));
         }
         // A dark heading band underlined in the accent colour.
-        "Kiểu Origin" => {
+        "Origin" => {
             d.rect([0.0, 0.0, 960.0, 20.0], col!(Tx2));
             d.rect([0.0, 20.0, 960.0, 3.0], col!(Accent1));
         }
