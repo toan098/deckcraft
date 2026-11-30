@@ -111,13 +111,30 @@ pub(super) fn insert(app: &mut SlideApp, ui: &mut Ui) {
     group(ui, |ui| {
         big(app, ui, Icon::TextBox, "Text\nBox", "insert.textBox", json!({}));
         big(app, ui, Icon::HeaderFooter, "Header &\nFooter", "app.dialog", json!({"id": "headerFooter"}));
-        let r = big_button(ui, Icon::WordArt, "Decorative Text", enabled(app, "insert.wordArt"));
-        egui::Popup::menu(&r).show(|ui| {
-            for i in 0..6 {
-                if ui.button(format!("Decorative Text style {}", i + 1)).clicked() {
-                    run(app, "insert.wordArt", json!({"style": i}));
+        let r = big_button(ui, Icon::WordArt, "WordArt", enabled(app, "insert.wordArt"));
+        let scheme = app
+            .session
+            .active()
+            .and_then(|d| d.doc.masters.first().map(|m| m.theme.colors.clone()))
+            .unwrap_or_else(|| deckcraft_model::Theme::default().colors);
+        egui::Popup::menu(&r).width(5.0 * 70.0 + 16.0).show(|ui| {
+            ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+            egui::Grid::new("wordart_gallery").spacing(vec2(6.0, 6.0)).show(ui, |ui| {
+                for i in 0..deckcraft_model::wordart::COUNT {
+                    let (rect, resp) = ui.allocate_exact_size(vec2(64.0, 64.0), egui::Sense::click());
+                    if resp.hovered() {
+                        ui.painter().rect_filled(rect, egui::CornerRadius::same(4), super::Tokens::get(ui.ctx()).hover);
+                    }
+                    paint_wordart_tile(ui.painter(), rect, i, &scheme);
+                    if resp.on_hover_text(format!("WordArt style {}", i + 1)).clicked() {
+                        run(app, "insert.wordArt", json!({"style": i}));
+                        ui.close();
+                    }
+                    if i % 5 == 4 {
+                        ui.end_row();
+                    }
                 }
-            }
+            });
         });
         big(app, ui, Icon::DateTime, "Date &\nTime", "insert.dateTime", json!({}));
         big(app, ui, Icon::SlideNumber, "Slide\nNumber", "insert.slideNumber", json!({}));
@@ -271,4 +288,54 @@ pub(super) fn chart_menu_types() -> Vec<Option<deckcraft_model::chart::ChartType
     v.push(None);
     v.extend(ChartType::OFFICE_2016.iter().copied().filter(|k| !ChartType::MAIN.contains(k)).map(Some));
     v
+}
+
+/// One tile of the WordArt gallery: a large "A" in style `i`, drawn with the deck's theme colours.
+fn paint_wordart_tile(p: &egui::Painter, r: egui::Rect, i: usize, scheme: &deckcraft_model::ColorScheme) {
+    use deckcraft_model::Fill;
+    use egui::{Align2, Color32, pos2};
+    let mut props = deckcraft_model::RunProps::default();
+    deckcraft_model::wordart::apply(i, &mut props);
+    let col = |c: &deckcraft_model::ColorRef| crate::theme::to_color32(c.resolve(scheme, None));
+    let fill = match props.fill.as_ref() {
+        Some(Fill::Solid { color }) => col(color),
+        Some(Fill::Gradient(g)) => {
+            let a = g.stops.first().map(|s| col(&s.color)).unwrap_or(Color32::BLACK);
+            let b = g.stops.last().map(|s| col(&s.color)).unwrap_or(Color32::BLACK);
+            a.lerp_to_gamma(b, 0.5)
+        }
+        _ => Color32::BLACK,
+    };
+    let font = crate::theme::bold(44.0);
+    let at = pos2(r.center().x, r.center().y - 2.0);
+    let draw = |pos: egui::Pos2, c: Color32| {
+        p.text(pos, Align2::CENTER_CENTER, "A", font.clone(), c);
+    };
+    if props.reflection.is_some() {
+        let clip = p.with_clip_rect(egui::Rect::from_min_max(pos2(r.min.x, r.center().y + 18.0), r.max));
+        clip.text(pos2(at.x, at.y + 22.0), Align2::CENTER_CENTER, "A", font.clone(), fill.gamma_multiply(0.25));
+    }
+    if let Some(g) = props.glow.as_ref() {
+        let gc = col(&g.color).gamma_multiply(0.35);
+        for (dx, dy) in [(-2.5, 0.0), (2.5, 0.0), (0.0, -2.5), (0.0, 2.5), (-2.0, -2.0), (2.0, 2.0), (-2.0, 2.0), (2.0, -2.0)] {
+            draw(pos2(at.x + dx, at.y + dy), gc);
+        }
+    }
+    if let Some(sh) = props.shadow.as_ref() {
+        let off = (sh.dist as f32).max(1.5);
+        draw(pos2(at.x + off * 0.7, at.y + off * 0.7), Color32::from_black_alpha(if sh.blur > 0.0 { 70 } else { 140 }));
+    }
+    if let Some(line) = props.outline.as_ref() {
+        let oc = line.fill.as_ref().and_then(|f| match f {
+            Fill::Solid { color } => Some(col(color)),
+            _ => None,
+        });
+        if let Some(oc) = oc {
+            let w = (line.width.unwrap_or(1.0) as f32 * 0.8).clamp(0.8, 1.6);
+            for (dx, dy) in [(-w, 0.0), (w, 0.0), (0.0, -w), (0.0, w), (-w, -w), (w, w), (-w, w), (w, -w)] {
+                draw(pos2(at.x + dx, at.y + dy), oc);
+            }
+        }
+    }
+    draw(at, fill);
 }
