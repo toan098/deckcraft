@@ -37,7 +37,7 @@ jobs:
           New-Item -ItemType Directory -Force previews | Out-Null
           $themes = & $cli run --sample --cmd 'design.themes' --print | Out-String
           Write-Output $themes
-          $names = @('Office 2016','Kiểu Parallax','Kiểu Wisp','Kiểu Organic','Kiểu Angles','Kiểu Opulent','Kiểu Waveform','Kiểu Adjacency','Kiểu Oriel','Kiểu Solstice','Kiểu Pushpin','Kiểu Grid','Kiểu Origin')
+          $names = @('Office 2016','Parallax','Wisp','Organic','Angles','Opulent','Waveform','Adjacency','Oriel','Solstice','Pushpin','Grid','Origin')
           $i = 0
           foreach ($n in $names) {
             $i++
@@ -66,4 +66,4 @@ jobs:
         run: |
           $tag = "office-themes-$env:GITHUB_RUN_NUMBER"
           $files = Get-ChildItem dist/release/* | ForEach-Object { $_.FullName }
-          gh release create $tag @files --repo $env:GITHUB_REPOSITORY --title "DeckCraft - theme thi chung chi (build $env:GITHUB_RUN_NUMBER)" --notes "DeckCraft (latest source) with Office 2016 and exam-style themes (Parallax, Wisp, Organic, Angles, Opulent, Waveform, Adjacency, Oriel, Solstice, Pushpin, Grid, Origin - look-alike styles). Automatic update checks are disabled."
+          gh release create $tag @files --repo $env:GITHUB_REPOSITORY --title "DeckCraft - theme thi chung chi (build $env:GITHUB_RUN_NUMBER)" --notes "DeckCraft (latest source) with Office 2016 and exam themes (Parallax, Wisp, Organic, Angles, Opulent, Waveform, Adjacency, Oriel, Solstice, Pushpin, Grid, Origin). Opens on a new deck with the Home tab; animation effects can be reordered by dragging; automatic update checks are disabled."
