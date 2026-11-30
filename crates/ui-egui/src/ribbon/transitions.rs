@@ -6,6 +6,16 @@ use super::{
 
 // ---------- Transitions ----------
 
+/// Play the current slide's transition on the canvas (the Preview button, and a fresh pick).
+fn preview_transition(app: &mut SlideApp, ui: &Ui) {
+    let to = app.session.active().map(|d| d.selection.slide).unwrap_or(0);
+    app.start_show(to, true);
+    let now = ui.input(|i| i.time);
+    if let (Some(s), Some(d)) = (app.show.as_mut(), app.session.active()) {
+        s.start_transition_preview(&d.doc, now);
+    }
+}
+
 /// Render transition preview, gallery, options, sound, and timing controls for the current
 /// slide.
 pub(super) fn transitions(app: &mut SlideApp, ui: &mut Ui) {
@@ -15,12 +25,7 @@ pub(super) fn transitions(app: &mut SlideApp, ui: &mut Ui) {
         let playing = app.show.as_ref().is_some_and(|s| s.preview_only);
         let (resp, _) = widgets::big_button_ex(ui, Icon::Preview, "Preview", true, false, playing);
         if resp.on_hover_text("Play this slide's transition").clicked() {
-            let to = app.session.active().map(|d| d.selection.slide).unwrap_or(0);
-            app.start_show(to, true);
-            let now = ui.input(|i| i.time);
-            if let (Some(s), Some(d)) = (app.show.as_mut(), app.session.active()) {
-                s.start_transition_preview(&d.doc, now);
-            }
+            preview_transition(app, ui);
         }
     });
     group(ui, |ui| {
@@ -37,6 +42,10 @@ pub(super) fn transitions(app: &mut SlideApp, ui: &mut Ui) {
         ) && let Some(x) = shown.get(i)
         {
             run(app, "transition.set", json!({"kind": x.0}));
+            // As PowerPoint: picking a transition plays it at once.
+            if x.0 != "none" {
+                preview_transition(app, ui);
+            }
         }
         let more = widgets::drop_button(ui, "", vec2(14.0, 52.0), true);
         egui::Popup::menu(&more).width(480.0).show(|ui| {
@@ -52,6 +61,9 @@ pub(super) fn transitions(app: &mut SlideApp, ui: &mut Ui) {
                         if resp.clicked() {
                             run(app, "transition.set", json!({"kind": x.0}));
                             ui.close();
+                            if x.0 != "none" {
+                                preview_transition(app, ui);
+                            }
                         }
                     }
                 });
