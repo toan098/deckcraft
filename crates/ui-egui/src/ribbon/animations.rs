@@ -57,6 +57,8 @@ pub(super) fn animations(app: &mut SlideApp, ui: &mut Ui) {
         ) && let Some(a) = quick.get(i)
         {
             run(app, "animation.set", json!({"effect": a.0, "class": a.2.xml()}));
+            // As PowerPoint: picking an effect plays it at once on the slide.
+            run(app, "animation.preview", json!({"on": true}));
         }
         let more = widgets::drop_button(ui, "", vec2(14.0, 52.0), has_sel);
         egui::Popup::menu(&more).width(420.0).show(|ui| {
@@ -73,6 +75,8 @@ pub(super) fn animations(app: &mut SlideApp, ui: &mut Ui) {
                         paint_anim_tile(ui.painter(), r.shrink(2.0), a.1, a.2, true);
                         if resp.clicked() {
                             run(app, "animation.set", json!({"effect": a.0, "class": a.2.xml()}));
+                            // As PowerPoint: picking an effect plays it at once on the slide.
+                            run(app, "animation.preview", json!({"on": true}));
                             ui.close();
                         }
                     }
@@ -123,6 +127,7 @@ pub(super) fn animations(app: &mut SlideApp, ui: &mut Ui) {
                         .clicked()
                     {
                         run(app, "animation.add", json!({"effect": a.0, "class": a.2.xml()}));
+                        run(app, "animation.preview", json!({"on": true}));
                     }
                 }
             });
