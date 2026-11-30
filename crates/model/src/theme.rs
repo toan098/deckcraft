@@ -253,7 +253,7 @@ pub fn builtin_themes() -> Vec<Theme> {
             "Roboto",
         ),
         // School exam themes: Office 2016 and look-alike styles for exam requirements
-        // ("Parallax (hoặc tương tự)"…). Colours approximate; decoration in theme_decor.rs.
+        // ("Parallax (or similar)"…). Colours approximate; decoration in theme_decor.rs.
         t(
             "Office 2016",
             scheme(
@@ -264,108 +264,108 @@ pub fn builtin_themes() -> Vec<Theme> {
             "Calibri",
         ),
         t(
-            "Kiểu Parallax",
+            "Parallax",
             scheme(
-                "Kiểu Parallax",
+                "Parallax",
                 ["000000", "FFFFFF", "2C3C43", "EBEBEB", "30ACEC", "80C34F", "E29D3E", "D64A3B", "D64787", "A666E1", "30ACEC", "A666E1"],
             ),
             "Corbel",
             "Corbel",
         ),
         t(
-            "Kiểu Wisp",
+            "Wisp",
             scheme(
-                "Kiểu Wisp",
+                "Wisp",
                 ["000000", "FFFFFF", "4E3B30", "FBF4E4", "A53010", "DE7E18", "9F8351", "728653", "92AA4C", "6AAC91", "FB4A18", "FB9318"],
             ),
             "Century Gothic",
             "Century Gothic",
         ),
         t(
-            "Kiểu Organic",
+            "Organic",
             scheme(
-                "Kiểu Organic",
+                "Organic",
                 ["000000", "FFFFFF", "212121", "F4F1EA", "83992A", "3C9770", "44709D", "A23C33", "D97828", "DEB340", "A8BF4D", "B4CA80"],
             ),
             "Garamond",
             "Garamond",
         ),
         t(
-            "Kiểu Angles",
+            "Angles",
             scheme(
-                "Kiểu Angles",
+                "Angles",
                 ["000000", "FFFFFF", "434453", "D2D2D2", "797B7E", "F96A1B", "08A1D9", "7C984A", "C2AD8D", "506E94", "5F5F5F", "919191"],
             ),
             "Franklin Gothic Medium",
             "Franklin Gothic Book",
         ),
         t(
-            "Kiểu Opulent",
+            "Opulent",
             scheme(
-                "Kiểu Opulent",
+                "Opulent",
                 ["000000", "FFFFFF", "5E1E4C", "F4E7ED", "B83D68", "AC66BB", "DE6C36", "F9B639", "CF6DA4", "FA8D3D", "FFDE66", "D490C5"],
             ),
             "Trebuchet MS",
             "Trebuchet MS",
         ),
         t(
-            "Kiểu Waveform",
+            "Waveform",
             scheme(
-                "Kiểu Waveform",
+                "Waveform",
                 ["000000", "FFFFFF", "073E87", "C6E7FC", "31B6FD", "4584D3", "5BD078", "A5D028", "F5C040", "05E0DB", "0080FF", "5EAEFF"],
             ),
             "Candara",
             "Candara",
         ),
         t(
-            "Kiểu Adjacency",
+            "Adjacency",
             scheme(
-                "Kiểu Adjacency",
+                "Adjacency",
                 ["000000", "FFFFFF", "2F2B20", "F3F1E2", "A9A57C", "9CBEBD", "D2CB6C", "95A39D", "C89F5D", "B1A089", "D25814", "849A0A"],
             ),
             "Cambria",
             "Calibri",
         ),
         t(
-            "Kiểu Oriel",
+            "Oriel",
             scheme(
-                "Kiểu Oriel",
+                "Oriel",
                 ["000000", "FFFFFF", "575F6D", "FFF39D", "FE8637", "7598D9", "B32C16", "F5CD2D", "AEBAD5", "777C84", "D2611C", "3B435B"],
             ),
             "Century Schoolbook",
             "Century Schoolbook",
         ),
         t(
-            "Kiểu Solstice",
+            "Solstice",
             scheme(
-                "Kiểu Solstice",
+                "Solstice",
                 ["000000", "FFFFFF", "4F271C", "F2EDE2", "3891A7", "FEB80A", "C32D2E", "84AA33", "964305", "475A8D", "8DC765", "AA8A14"],
             ),
             "Gill Sans MT",
             "Gill Sans MT",
         ),
         t(
-            "Kiểu Pushpin",
+            "Pushpin",
             scheme(
-                "Kiểu Pushpin",
+                "Pushpin",
                 ["000000", "FFFFFF", "465E9C", "D9C9A8", "FDA023", "AA2B1E", "71685C", "64A73B", "EB5605", "B9CA1A", "D83E2C", "ED7D27"],
             ),
             "Constantia",
             "Franklin Gothic Book",
         ),
         t(
-            "Kiểu Grid",
+            "Grid",
             scheme(
-                "Kiểu Grid",
+                "Grid",
                 ["000000", "FFFFFF", "534949", "EEF0E6", "C66951", "BF974D", "928B70", "87706B", "94734E", "6F777D", "CC9900", "B2B2B2"],
             ),
             "Franklin Gothic Medium",
             "Franklin Gothic Book",
         ),
         t(
-            "Kiểu Origin",
+            "Origin",
             scheme(
-                "Kiểu Origin",
+                "Origin",
                 ["000000", "FFFFFF", "464653", "DDE9EC", "727CA3", "9FB8CD", "D2DA7A", "FADA7A", "B88472", "8E736A", "B292CA", "6B5680"],
             ),
             "Bookman Old Style",
@@ -376,7 +376,22 @@ pub fn builtin_themes() -> Vec<Theme> {
 
 /// The themes shown in the theme galleries of this school build: Office 2016 and the exam styles.
 pub fn school_themes() -> Vec<Theme> {
-    builtin_themes().into_iter().filter(|t| t.name == "Office 2016" || t.name.starts_with("Kiểu ")).collect()
+    const SCHOOL: [&str; 13] = [
+        "Office 2016",
+        "Parallax",
+        "Wisp",
+        "Organic",
+        "Angles",
+        "Opulent",
+        "Waveform",
+        "Adjacency",
+        "Oriel",
+        "Solstice",
+        "Pushpin",
+        "Grid",
+        "Origin",
+    ];
+    builtin_themes().into_iter().filter(|t| SCHOOL.contains(&t.name.as_str())).collect()
 }
 
 /// Named colour schemes for Design ▸ Variants ▸ Colors.
