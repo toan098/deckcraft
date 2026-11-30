@@ -13,16 +13,7 @@ pub(super) fn word_art(s: &mut Session, p: &Value) -> Result<Value> {
             para.props.align = Some(deckcraft_model::text::Align::Center);
             for r in &mut para.runs {
                 r.props.size = Some(54.0);
-                r.props.bold = Some(style % 2 == 1);
-                r.props.fill = Some(Fill::solid(ColorRef::scheme(match style % 4 {
-                    0 => SchemeSlot::Tx1,
-                    1 => SchemeSlot::Accent1,
-                    2 => SchemeSlot::Accent2,
-                    _ => SchemeSlot::Accent4,
-                })));
-                if style % 3 == 2 {
-                    r.props.outline = Some(deckcraft_model::Line::solid(ColorRef::scheme(SchemeSlot::Bg1), 1.0));
-                }
+                deckcraft_model::wordart::apply(style, &mut r.props);
             }
         }
     }
