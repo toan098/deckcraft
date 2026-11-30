@@ -1247,31 +1247,127 @@ fn dlg_trim(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
 }
 
 fn dlg_smartart(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
-    ui.label("Pick a graphic; type one item per line.");
-    let kind = d.get("kind", "process");
-    ui.horizontal_wrapped(|ui| {
-        for (k, l) in [
-            ("list", "Basic List"),
-            ("process", "Basic Process"),
-            ("cycle", "Basic Cycle"),
-            ("hierarchy", "Hierarchy"),
-            ("pyramid", "Pyramid"),
-            ("matrix", "Matrix"),
-        ] {
-            if ui.selectable_label(kind == k, l).clicked() {
-                d.fields.insert("kind".into(), k.into());
+    use deckcraft_engine::cmd::smartart::{LAYOUTS, category};
+    // Left: categories. Middle: the layouts of the category as pictures. Right: the chosen layout
+    // large, with its name and what it is for. OK inserts it with placeholder text.
+    const CATS: [(&str, &str); 10] = [
+        ("all", "All"),
+        ("list", "List"),
+        ("process", "Process"),
+        ("cycle", "Cycle"),
+        ("hierarchy", "Hierarchy"),
+        ("relationship", "Relationship"),
+        ("matrix", "Matrix"),
+        ("pyramid", "Pyramid"),
+        ("picture", "Picture"),
+        ("timeline", "Timeline"),
+    ];
+    let in_cat = |k: &str, cat: &str| match cat {
+        "all" => true,
+        "timeline" => k == "timeline",
+        c => category(k) == c,
+    };
+    let cat = d.get("cat", "all");
+    let kind = d.get("kind", "blockList");
+    let slide = app.session.active().map(|st| st.selection.slide).unwrap_or(0);
+    let ctx = ui.ctx().clone();
+    let mut chosen = None;
+    ui.horizontal_top(|ui| {
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+            ui.set_width(130.0);
+            ui.set_min_height(390.0);
+            ui.vertical(|ui| {
+                for (k, l) in CATS {
+                    if ui.selectable_label(cat == k, l).clicked() {
+                        d.fields.insert("cat".into(), k.into());
+                    }
+                }
+            });
+        });
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+            ui.set_width(430.0);
+            ui.set_min_height(390.0);
+            if let Some(c) = CATS.iter().find(|(k, _)| *k == cat.as_str()) {
+                ui.label(egui::RichText::new(c.1).strong());
             }
-        }
+            egui::ScrollArea::vertical().id_salt("smartart_layouts").max_height(370.0).show(ui, |ui| {
+                egui::Grid::new("smartart_dialog_grid").num_columns(4).spacing([6.0, 6.0]).show(ui, |ui| {
+                    let mut n = 0;
+                    for (k, label) in LAYOUTS.iter().copied().filter(|(k, _)| in_cat(k, &cat)) {
+                        let thumb =
+                            app.session.active().and_then(|st| app.textures.smartart(&ctx, &st.doc, slide, (k, "flat", "colorful"), None, 192));
+                        let r = match &thumb {
+                            Some(t) => ui.add(egui::Button::image(egui::Image::new(t).fit_to_exact_size(egui::vec2(92.0, 58.0))).selected(k == kind)),
+                            None => ui.add_sized([92.0, 58.0], egui::Button::new("").selected(k == kind)),
+                        };
+                        r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+                        let r = r.on_hover_text(label);
+                        if r.clicked() {
+                            d.fields.insert("kind".into(), k.into());
+                        }
+                        if r.double_clicked() {
+                            chosen = Some(k.to_string());
+                        }
+                        n += 1;
+                        if n % 4 == 0 {
+                            ui.end_row();
+                        }
+                    }
+                });
+            });
+        });
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+            ui.set_width(270.0);
+            ui.set_min_height(390.0);
+            ui.vertical(|ui| {
+                let big = app.session.active().and_then(|st| app.textures.smartart(&ctx, &st.doc, slide, (kind.as_str(), "flat", "colorful"), None, 480));
+                if let Some(t) = big {
+                    ui.add(egui::Image::new(&t).fit_to_exact_size(egui::vec2(260.0, 162.0)));
+                }
+                ui.add_space(6.0);
+                let name = LAYOUTS.iter().find(|(k, _)| *k == kind.as_str()).map(|x| x.1).unwrap_or("");
+                ui.label(egui::RichText::new(name).strong());
+                egui::Frame::group(ui.style()).show(ui, |ui| {
+                    ui.set_min_size(egui::vec2(256.0, 120.0));
+                    ui.add(egui::Label::new(smartart_description(&kind)).wrap());
+                });
+            });
+        });
     });
-    let mut v = d.get("text", "Plan\nBuild\nLaunch");
-    ui.add(egui::TextEdit::multiline(&mut v).hint_text("Diagram items").desired_rows(5).desired_width(320.0));
-    d.fields.insert("text".into(), v.clone());
-    let (ok, cancel) = buttons(ui, "Insert");
-    if ok {
-        run(app, "insert.smartArt", json!({"kind": kind, "items": v.lines().filter(|l| !l.trim().is_empty()).collect::<Vec<_>>()}));
+    let (ok, cancel) = buttons(ui, "OK");
+    let pick = if ok { Some(kind.clone()) } else { chosen };
+    if let Some(k) = pick.as_ref() {
+        let levels: &[u8] = match category(k) {
+            "hierarchy" => &[0, 1, 2, 2, 1],
+            "list" if k != "blockList" && k != "tableList" => &[0, 1, 0, 1, 0, 1],
+            "matrix" => &[0, 0, 0, 0],
+            _ => &[0, 0, 0, 0, 0],
+        };
+        let nodes: Vec<Value> = levels.iter().map(|l| json!({"text": "[Text]", "level": l})).collect();
+        run(app, "insert.smartArt", json!({"kind": k, "nodes": nodes}));
         app.ui.pane = Some("smartart".into());
     }
-    ok || cancel
+    pick.is_some() || cancel
+}
+
+/// What a SmartArt layout is for, shown under its picture in the chooser.
+fn smartart_description(kind: &str) -> &'static str {
+    match deckcraft_engine::cmd::smartart::category(kind) {
+        _ if kind == "blockList" => "Shows items that are not in any order, or groups of items, as blocks that fill the space across and down.",
+        _ if kind == "timeline" => "Shows events or steps in order along a line in time.",
+        _ if kind.contains("OrgChart") || kind == "orgChart" => "Shows who reports to whom in a team or organization.",
+        _ if kind.contains("Venn") || kind == "venn" => "Shows where groups or ideas overlap and what they share.",
+        _ if kind.contains("Target") || kind == "target" => "Shows parts that build up, ring by ring, towards a goal in the middle.",
+        "list" => "Shows a list of items, each with room for supporting points.",
+        "process" => "Shows steps in order, from the first to the last.",
+        "cycle" => "Shows steps or stages that repeat in a loop.",
+        "hierarchy" => "Shows levels of a structure, from the top down.",
+        "relationship" => "Shows how ideas are connected to each other or to a centre.",
+        "matrix" => "Shows how parts relate to a whole, in four quarters.",
+        "pyramid" => "Shows parts that grow or shrink from a base to a top.",
+        "picture" => "Shows items with a picture each, and a caption or text beside it.",
+        _ => "Shows information in a simple graphic.",
+    }
 }
 
 fn dlg_about(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
