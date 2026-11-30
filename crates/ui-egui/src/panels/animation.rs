@@ -47,12 +47,22 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
     let track_w = (ui.available_width() * 0.45).max(60.0);
     let pps = animtimeline::pixels_per_second(track_w, seconds);
     let mut click = 0;
+    // Drag a row up or down to change the order of the effects.
+    let drag_id = ui.scope_id().with("anim_row_drag");
+    let mut row_rects: Vec<Rect> = Vec::with_capacity(anims.len());
     for (i, a) in anims.iter().enumerate() {
         if a.start == AnimStart::OnClick {
             click += 1;
         }
         let name = names.iter().find(|(id, _)| *id == a.shape.0).map(|(_, n)| n.clone()).unwrap_or_else(|| format!("Shape {}", a.shape));
-        let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::click());
+        let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::click_and_drag());
+        row_rects.push(r);
+        if resp.drag_started() {
+            ui.data_mut(|m| m.insert_temp(drag_id, i));
+        }
+        if resp.dragged() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+        }
         let sel = selected.contains(&a.shape.0);
         if sel || resp.hovered() {
             ui.painter().rect_filled(r, CornerRadius::same(4), if sel { t.selected } else { t.hover });
@@ -168,6 +178,26 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
                 ui.close();
             }
         });
+    }
+    if let Some(from) = ui.data(|m| m.get_temp::<usize>(drag_id)) {
+        match ui.input(|inp| inp.pointer.interact_pos()) {
+            Some(pp) => {
+                let slot = row_rects.iter().position(|r| pp.y < r.center().y).unwrap_or(row_rects.len());
+                let y = row_rects.get(slot).map(|r| r.min.y).or_else(|| row_rects.last().map(|r| r.max.y)).unwrap_or(pp.y);
+                if let Some(first) = row_rects.first() {
+                    ui.painter().line_segment([pos2(first.min.x, y), pos2(first.max.x, y)], Stroke::new(2.0, t.accent));
+                }
+                if ui.input(|inp| inp.pointer.any_released()) {
+                    ui.data_mut(|m| m.remove::<usize>(drag_id));
+                    let to = if slot > from { slot - 1 } else { slot };
+                    if to != from {
+                        ui.data_mut(|m| m.remove::<usize>(pick_id));
+                        run(app, "animation.move", json!({"index": from, "to": to}));
+                    }
+                }
+            }
+            None => ui.data_mut(|m| m.remove::<usize>(drag_id)),
+        }
     }
     // Seconds ruler under the bars.
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
