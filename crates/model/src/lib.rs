@@ -20,6 +20,7 @@ pub mod text;
 pub mod theme;
 pub mod theme_decor;
 mod trendline;
+pub mod wordart;
 pub mod words;
 
 use std::sync::Arc;
