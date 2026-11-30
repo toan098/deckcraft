@@ -450,6 +450,11 @@ fn main() -> eframe::Result {
             if show {
                 app.start_show(0, false);
             }
+            // School build: always start on a new presentation, with the Home tab showing.
+            if app.session.active().is_none() {
+                let _ = app.run("file.new", serde_json::json!({}));
+            }
+            app.ui.tab = "Home".into();
             Ok(Box::new(App(
                 app,
                 #[cfg(target_os = "macos")]
